@@ -10,7 +10,11 @@ from .serializers import (
     LocationReadSerializer,
     PalletReadSerializer,
     ShuttleReadSerializer,
+    PalletLoadSerializer
 )
+
+from apps.accounts.permissions import IsTechnicianOrAdmin
+from .services import load_pallet, unload_pallet
 
 
 def get_locations_queryset():
@@ -82,3 +86,48 @@ class ShuttleStatusView(APIView):
         serializer = ShuttleReadSerializer(shuttle)
 
         return Response(serializer.data)
+
+
+
+class PalletLoadView(APIView):
+
+    permission_classes = [IsTechnicianOrAdmin]
+
+    def post(self, request):
+
+        serializer = PalletLoadSerializer(
+            data=request.data
+        )
+
+        serializer.is_valid(raise_exception=True)
+
+        pallet = load_pallet(
+            **serializer.validated_data
+        )
+
+        response_serializer = PalletReadSerializer(pallet)
+
+        return Response(
+            response_serializer.data,
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class PalletUnloadView(APIView):
+
+    permission_classes = [IsTechnicianOrAdmin]
+
+    def post(self, request, code):
+
+        pallet = unload_pallet(
+            location_code=code
+        )
+
+        return Response(
+            {
+                "message": "Pallet unloaded successfully.",
+                "pallet": PalletReadSerializer(pallet).data,
+            },
+            status=status.HTTP_200_OK,
+        )
+

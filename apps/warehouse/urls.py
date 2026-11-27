@@ -5,6 +5,8 @@ from .views import (
     LocationDetailView,
     PalletDetailView,
     ShuttleStatusView,
+    PalletLoadView,
+    PalletUnloadView
 )
 
 
@@ -31,5 +33,16 @@ urlpatterns = [
         "shuttle/",
         ShuttleStatusView.as_view(),
         name="shuttle_status",
+    ),
+    path(
+        "pallets/load/",
+        PalletLoadView.as_view(),
+        name="pallet_load",
+    ),
+
+    path(
+        "locations/<str:code>/unload/",
+        PalletUnloadView.as_view(),
+        name="pallet_unload",
     ),
 ]

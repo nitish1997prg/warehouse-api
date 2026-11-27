@@ -105,3 +105,73 @@ class ShuttleReadSerializer(serializers.ModelSerializer):
             "battery_percentage",
             "updated_at",
         ]
+
+
+
+class PalletLoadSerializer(serializers.Serializer):
+
+    pallet_number = serializers.CharField(
+        max_length=50,
+        trim_whitespace=True,
+    )
+
+    barcode = serializers.CharField(
+        max_length=100,
+        trim_whitespace=True,
+    )
+
+    product_name = serializers.CharField(
+        max_length=150,
+        trim_whitespace=True,
+    )
+
+    quantity = serializers.IntegerField(
+        min_value=1,
+    )
+
+    destination_location = serializers.CharField(
+        max_length=2,
+    )
+
+    def validate_pallet_number(self, value):
+
+        if Pallet.objects.filter(
+            pallet_number=value
+        ).exists():
+
+            raise serializers.ValidationError(
+                "This pallet number has already been used."
+            )
+
+        return value
+
+    def validate_barcode(self, value):
+
+        if Pallet.objects.filter(
+            barcode=value
+        ).exists():
+
+            raise serializers.ValidationError(
+                "This barcode has already been used."
+            )
+
+        return value
+
+    def validate_destination_location(self, value):
+
+        try:
+            location = Location.objects.get(code=value)
+
+        except Location.DoesNotExist:
+
+            raise serializers.ValidationError(
+                "The specified destination does not exist."
+            )
+
+        if location.is_transfer:
+
+            raise serializers.ValidationError(
+                "A1 is a transfer point, not a storage location."
+            )
+
+        return value
