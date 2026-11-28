@@ -77,26 +77,60 @@ class Command(BaseCommand):
 
         for item in sample_pallets:
 
+
             location = Location.objects.get(
                 code=item["location_code"]
             )
 
-            pallet, created = Pallet.objects.get_or_create(
+            existing_pallet = Pallet.objects.filter(
+                pallet_number=item["pallet_number"]
+            ).first()
+
+            # Never modify an existing pallet.
+            if existing_pallet:
+                self.stdout.write(
+                    f"Already exists: {existing_pallet.pallet_number}"
+                )
+                continue
+
+            # Don't reuse an existing barcode.
+            if Pallet.objects.filter(
+                barcode=item["barcode"]
+            ).exists():
+                self.stdout.write(
+                    self.style.WARNING(
+                        f"Skipping {item['pallet_number']}: "
+                        "barcode already belongs to another pallet."
+                    )
+                )
+                continue
+
+            # Don't overwrite an existing location assignment.
+            occupied = Pallet.objects.filter(
+                location=location,
+                status=Pallet.Status.ACTIVE,
+            ).exists()
+
+            if occupied:
+                self.stdout.write(
+                    self.style.WARNING(
+                        f"Skipping {item['pallet_number']}: "
+                        f"{location.code} is already occupied."
+                    )
+                )
+                continue
+
+            pallet = Pallet.objects.create(
                 pallet_number=item["pallet_number"],
-                defaults={
-                    "barcode": item["barcode"],
-                    "product_name": item["product_name"],
-                    "quantity": item["quantity"],
-                    "location": location,
-                    "status": Pallet.Status.ACTIVE,
-                }
+                barcode=item["barcode"],
+                product_name=item["product_name"],
+                quantity=item["quantity"],
+                location=location,
+                status=Pallet.Status.ACTIVE,
             )
 
             self.stdout.write(
-                f"{'Created' if created else 'Already exists'}: "
-                f"{pallet.pallet_number}"
+                self.style.SUCCESS(
+                    f"Created: {pallet.pallet_number}"
+                )
             )
-
-        self.stdout.write(
-            self.style.SUCCESS("Warehouse seeding completed.")
-        )

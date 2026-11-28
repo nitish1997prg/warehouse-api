@@ -9,6 +9,7 @@ from rest_framework.exceptions import (
 )
 
 from .models import Location, Pallet
+from apps.dashboard.services import record_daily_occupancy
 
 
 class WarehouseConflict(APIException):
@@ -83,6 +84,8 @@ def load_pallet(
                 location=location,
                 status=Pallet.Status.ACTIVE,
             )
+
+            record_daily_occupancy()
 
             return pallet
 
@@ -161,6 +164,8 @@ def unload_pallet(*, location_code):
                     "updated_at",
                 ]
             )
+
+            record_daily_occupancy()
 
             return pallet
 
